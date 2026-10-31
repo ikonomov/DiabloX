@@ -2105,6 +2105,12 @@ bool WitchItemOk(const Player &player, const ItemData &item)
 {
 	if (IsNoneOf(item.itype, ItemType::Misc, ItemType::Staff))
 		return false;
+	if (item.iMiscId == IMISC_MANA)
+		return false;
+	if (item.iMiscId == IMISC_FULLMANA)
+		return false;
+	if (item.iSpell == SpellID::TownPortal)
+		return false;
 	if (item.iMiscId == IMISC_FULLHEAL)
 		return false;
 	if (item.iMiscId == IMISC_HEAL)
@@ -2137,7 +2143,7 @@ bool HealerItemOk(const Player &player, const ItemData &item)
 	if (item.iMiscId == IMISC_SCROLL)
 		return item.iSpell == SpellID::Healing;
 	if (item.iMiscId == IMISC_SCROLLT)
-		return item.iSpell == SpellID::Resurrect && gbIsMultiplayer;
+		return item.iSpell == SpellID::HealOther && gbIsMultiplayer;
 
 	if (!gbIsMultiplayer) {
 		if (item.iMiscId == IMISC_ELIXSTR)
@@ -2150,10 +2156,6 @@ bool HealerItemOk(const Player &player, const ItemData &item)
 			return !gbIsHellfire || player._pBaseVit < player.GetMaximumAttributeValue(CharacterAttribute::Vitality);
 	}
 
-	if (item.iMiscId == IMISC_HEAL)
-		return true;
-	if (item.iMiscId == IMISC_FULLHEAL)
-		return true;
 	if (item.iMiscId == IMISC_REJUV)
 		return true;
 	if (item.iMiscId == IMISC_FULLREJUV)
@@ -2204,7 +2206,7 @@ void RecreateBoyItem(const Player &player, Item &item, int lvl, int iseed)
 
 void RecreateWitchItem(const Player &player, Item &item, _item_indexes idx, int lvl, int iseed)
 {
-	if (IsAnyOf(idx, IDI_ARENAPOT, IDI_MANA)) {
+	if (IsAnyOf(idx, IDI_MANA, IDI_FULLMANA, IDI_ARENAPOT, IDI_PORTAL)) {
 		GetItemAttrs(item, idx, lvl);
 	} else if (gbIsHellfire && idx >= 114 && idx <= 117) {
 		SetRndSeed(iseed);
@@ -2230,7 +2232,7 @@ void RecreateWitchItem(const Player &player, Item &item, _item_indexes idx, int 
 
 void RecreateHealerItem(const Player &player, Item &item, _item_indexes idx, int lvl, int iseed)
 {
-	if (IsAnyOf(idx, IDI_ARENAPOT, IDI_HEAL)) {
+	if (IsAnyOf(idx, IDI_HEAL, IDI_FULLHEAL, IDI_ARENAPOT, IDI_RESURRECT)) {
 		GetItemAttrs(item, idx, lvl);
 	} else {
 		SetRndSeed(iseed);
@@ -4378,15 +4380,15 @@ void SpawnPremium(const Player &player)
 
 void SpawnWitch(int lvl)
 {
-	constexpr int PinnedItemCount = 2;
-	constexpr std::array<_item_indexes, PinnedItemCount> PinnedItemTypes = { IDI_ARENAPOT, IDI_MANA };
+	constexpr int PinnedItemCount = 4;
+	constexpr std::array<_item_indexes, PinnedItemCount> PinnedItemTypes = { IDI_MANA, IDI_FULLMANA, IDI_ARENAPOT, IDI_PORTAL };
 	constexpr int MaxPinnedBookCount = 4;
 	constexpr std::array<_item_indexes, MaxPinnedBookCount> PinnedBookTypes = { IDI_BOOK1, IDI_BOOK2, IDI_BOOK3, IDI_BOOK4 };
 
 	int bookCount = 0;
 	const int pinnedBookCount = gbIsHellfire ? GenerateRnd(MaxPinnedBookCount) : 0;
 	const int reservedItems = gbIsHellfire ? 10 : 17;
-	const int itemCount = GenerateRnd(WITCH_ITEMS - reservedItems) + 9;
+	const int itemCount = GenerateRnd(WITCH_ITEMS - reservedItems) + 11;
 	const int maxValue = gbIsHellfire ? MaxVendorValueHf : MaxVendorValue;
 
 	for (int i = 0; i < WITCH_ITEMS; i++) {
@@ -4560,15 +4562,15 @@ void SpawnBoy(int lvl)
 
 void SpawnHealer(int lvl)
 {
-	constexpr int PinnedItemCount = 2;
-	constexpr std::array<_item_indexes, PinnedItemCount> PinnedItemTypes = { IDI_ARENAPOT, IDI_HEAL };
-	const int itemCount = GenerateRnd(gbIsHellfire ? 10 : 1) + 4;
+	constexpr int PinnedItemCount = 3;
+	constexpr std::array<_item_indexes, PinnedItemCount + 1> PinnedItemTypes = { IDI_HEAL, IDI_FULLHEAL, IDI_ARENAPOT, IDI_RESURRECT };
+	const int itemCount = GenerateRnd(gbIsHellfire ? 10 : 8) + 11;
 
 	for (int i = 0; i < 20; i++) {
 		Item &item = healitem[i];
 		item = {};
 
-		if (i < PinnedItemCount) {
+		if (i < PinnedItemCount || (gbIsMultiplayer && i == PinnedItemCount)) {
 			item._iSeed = AdvanceRndSeed();
 			GetItemAttrs(item, PinnedItemTypes[i], 1);
 			item._iCreateInfo = lvl;

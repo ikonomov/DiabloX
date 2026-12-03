@@ -3556,7 +3556,7 @@ void ProcessChainLightning(Missile &missile)
 	Direction dir = GetDirection(position, dst);
 	AddMissile(position, dst, dir, MissileID::LightningControl, TARGET_MONSTERS, id, 1, missile._mispllvl);
 	int rad = std::min<int>(missile._mispllvl + 3, MaxCrawlRadius);
-	int max_targets = 2 + missile._mispllvl / 5;
+	int max_targets = 2 + missile._mispllvl / 6;
 	int target_count = 0;
 	Crawl(1, rad, [&](Displacement displacement) {
 		Point target = position + displacement;

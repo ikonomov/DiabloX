@@ -583,7 +583,7 @@ struct Player {
 
 	void RegenerateMana()
 	{
-		int regendivisor = 2000;
+		int regendivisor = 2400;
 		int maxmanaregen = _pMaxMana;
 		if (_pClass == HeroClass::Sorcerer)
 			maxmanaregen += maxmanaregen * _pLevel / 100;
@@ -596,8 +596,8 @@ struct Player {
 
 	void RegenerateHitPoints()
 	{
-		_pHitPoints = clamp(_pHitPoints + 16, _pHitPoints, _pMaxHP);
-		_pHPBase = clamp(_pHPBase + 16, _pHPBase, _pMaxHPBase);
+		_pHitPoints = clamp(_pHitPoints + 13, _pHitPoints, _pMaxHP);
+		_pHPBase = clamp(_pHPBase + 13, _pHPBase, _pMaxHPBase);
 	}
 
 	/**

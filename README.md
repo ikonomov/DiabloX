@@ -28,9 +28,9 @@ Note: You'll need access to the data from the original game. If you don't have a
    * Required clvl to create game:
       * Nightmare difficulty: 10 [20]
       * Hell difficulty: 20 [30]
-   * Regenerate 1% (Sorcerer +0.01% per level) of max mana per second.
+   * Regenerate mana from zero to full in 120 seconds (Sorcerer +0.01% regen rate per level).
    * Sorcerer receives the same 25% mana cost reduction (doesn't extend below the minimum) as Rogue for all spells.
-   * +50% dexterity modifier to armor class formula when using melee weapons and no shield.
+   * 1/3 [1/5] dexterity modifier to armor class formula when using melee weapons and no shield.
    * +50% character damage when using two-handed melee weapons.
    * Block bonus:
       * Warrior: 10 [30]
@@ -42,7 +42,7 @@ Note: You'll need access to the data from the original game. If you don't have a
       * Sorcerer's magic: 150 [250]
    * All missiles receive a 2/3 damage modifier in player versus player [1/2 to spell damage].
 #### Spells:
-   * Chain Lightning creates a maximum of 3+slvl/5 number of bolts.
+   * Chain Lightning creates a maximum of 3+slvl/6 number of bolts.
    * Guardian, Elemental, Fireball and Flash do 1/2 of the original damage.
    * Fire Wall has 1/2 of the original duration.
    * Information inside the spell book has been modified with more accurate values.
@@ -51,12 +51,12 @@ Note: You'll need access to the data from the original game. If you don't have a
    * Golems receive no damage from players in friendly mode.
    * The casting sound for Phasing and Teleport can be heard by other players after landing.
    * Mana cost:
-      * Town Portal initial: 50 [35]; minimum: 35 [18]
-      * Phasing initial: 16 [12]; minimum: 8 [4]
-      * Teleport initial: 50 [35]; minimum: 30 [15]
+      * Town Portal initial: 42 [35]; minimum: 25 [18]
+      * Phasing initial: 14 [12]; minimum: 6 [4]
+      * Teleport initial: 42 [35]; minimum: 22 [15]
 #### Items:
    * Effects of drinking Spectral Elixir: +1 to one attribute [+3 to all attributes].
-   * Helm of Spirits applies life regeneration magical effect of 5 hit points per second.
+   * Helm of Spirits applies life regeneration magical effect of 4 hit points per second.
    * Total damage versus demons affix [+200%]:
       * Deadly Hunter: +50%
       * Civerb's Cudgel: +150%
@@ -65,7 +65,6 @@ Note: You'll need access to the data from the original game. If you don't have a
       * Full Plate Mail: 60 [75]
       * Tower Shield: 18 [20]
    * Burgundy affix has been renamed to Russet.
-   * Unique items having affixes with a range of values are set to their maximum values.
    * All unique items are findable.
    * Town portal scrolls dropped as special items (from chests and barrels, replacing Mana or Healing potions) can be found on levels 2-8 [2-15].
    * Maximum base item ilvl for dungeon drops (not from monsters): +15 in Nightmare difficulty; +30 in Hell
@@ -77,18 +76,19 @@ Note: You'll need access to the data from the original game. If you don't have a
 
    * Value in gold:
       * Potion:
-         * Healing: 3,000 [50]
-         * Mana: 3,000 [50]
-         * Full Healing: 9,000 [150]
-         * Full Mana: 9,000 [150]
-         * Rejuvenation: 7,200 [120]
-         * Full Rejuvenation: 36,000 [600]
+         * Healing: 1,000 [50]
+         * Mana: 1,000 [50]
+         * Full Healing: 3,000 [150]
+         * Full Mana: 3,000 [150]
+         * Rejuvenation: 2,400 [120]
+         * Full Rejuvenation: 12,000 [600]
       * Elixirs: 10,000 [5,000]
       * Scroll:
-         * Healing: 1,000 [50]
-         * Resurrect: 5,000 [250]
+         * Healing: 500 [50]
+         * Resurrect: 2,500 [250]
+         * Flash: 250 [500]
          * Identify: 500 [100]
-         * Town Portal: 2,000 [200]
+         * Town Portal: 1,000 [200]
          * Infravision: 1,200 [600]
          * Mana Shield: 2,400 [1,200]
       * Book:

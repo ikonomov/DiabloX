@@ -2803,7 +2803,7 @@ void CalcPlrItemVals(Player &player, bool loadgfx)
 	        || player.InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Staff || player.InvBody[INVLOC_HAND_RIGHT]._itype == ItemType::Staff
 	        || player.InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Mace || player.InvBody[INVLOC_HAND_RIGHT]._itype == ItemType::Mace
 	        || player.InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Sword || player.InvBody[INVLOC_HAND_RIGHT]._itype == ItemType::Sword)) {
-		player._pIAC += player._pDexterity * 2 / 15;
+		player._pIAC += player._pDexterity / 3 - player._pDexterity / 5;
 	}
 
 	player._pISpells = spl;

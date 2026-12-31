@@ -191,7 +191,7 @@ Note: You'll need access to the data from the original game. If you don't have a
 #### Monsters:
    * All monsters are able to walk through Fire Wall.
    * Black Deaths have been changed to reduce vitality instead of life by one point on successful hit.
-   * Diablo has 100% more health, fastest hit recovery and resistance to Holy Bolt.
+   * Diablo has 100% more health, fastest hit recovery, resistance to Holy Bolt and +20 AC.
 #### Engine:
    * Removed:
       * single player mode

@@ -524,6 +524,9 @@ bool UseStashItem(uint16_t c)
 
 void StashStruct::RemoveStashItem(StashStruct::StashCell iv)
 {
+	// Removing an item can change the index of other items, don't let further actions use the old one before the next cursor update
+	pcursstashitem = StashStruct::EmptyCell;
+
 	// Iterate through stashGrid and remove every reference to item
 	for (auto &row : Stash.GetCurrentGrid()) {
 		for (StashStruct::StashCell &itemId : row) {
@@ -560,6 +563,7 @@ void StashStruct::RemoveStashItem(StashStruct::StashCell iv)
 void StashStruct::SetPage(unsigned newPage)
 {
 	page = std::min(newPage, LastStashPage);
+	pcursstashitem = StashStruct::EmptyCell;
 	dirty = true;
 }
 
@@ -570,6 +574,7 @@ void StashStruct::NextPage(unsigned offset)
 	} else {
 		page = LastStashPage;
 	}
+	pcursstashitem = StashStruct::EmptyCell;
 	dirty = true;
 }
 
@@ -580,6 +585,7 @@ void StashStruct::PreviousPage(unsigned offset)
 	} else {
 		page = LastStashPage;
 	}
+	pcursstashitem = StashStruct::EmptyCell;
 	dirty = true;
 }
 

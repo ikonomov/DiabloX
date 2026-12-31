@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - '1.5'
     paths-ignore:
       - '*.md'
       - 'docs/**'
@@ -12,14 +13,15 @@ on:
     paths-ignore:
       - '*.md'
       - 'docs/**'
-  release:
-    types: [published]
-    paths-ignore:
-      - '*.md'
-      - 'docs/**'
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to build'
+        required: true
+        type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: Xbox One / Series-${{ inputs.tag || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,15 +29,16 @@ jobs:
     runs-on: windows-latest
     steps:
     - name: Checkout
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
+        ref: ${{ inputs.tag }}
 
     - name: ccache
       uses: hendrikmuhs/ccache-action@v1.2
 
     - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v2
+      uses: microsoft/setup-msbuild@v3
       with:
         msbuild-architecture: x64
 
@@ -66,23 +69,14 @@ jobs:
         -Include Microsoft.VCLibs.x64.*.appx, devilutionX_*_x64.appx -File -Recurse |
         Copy-Item -Destination build\uwp-project\pkg\
 
-    - name: Upload-Package
-      if: ${{ !env.ACT }}
-      uses: actions/upload-artifact@v5
-      with:
-        name: devilutionx-xbox-one-series
-        if-no-files-found: error
-        path: |
-          build/uwp-project/pkg/
-
-    - name: Package Release
-      if: ${{ github.event_name == 'release' && !env.ACT }}
+    - name: Package
       working-directory: ${{github.workspace}}/build/uwp-project/pkg/
       run: 7z a -r ../../../devilutionx-xbox-one-series.zip .
 
-    - name: Update Release
-      if: ${{ github.event_name == 'release' && !env.ACT }}
-      uses: svenstaro/upload-release-action@v2
+    - name: Upload-Package
+      if: ${{ !env.ACT }}
+      uses: actions/upload-artifact@v7
       with:
-        file: devilutionx-xbox-one-series.zip
-        overwrite: true
+        name: devilutionx-xbox-one-series.zip
+        if-no-files-found: error
+        path: devilutionx-xbox-one-series.zip

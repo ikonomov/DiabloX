@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 #include "DiabloUI/ui_flags.hpp"
 #include "automap.h"
@@ -2650,7 +2650,6 @@ void OperateShrineCostOfWisdom(Player &player, SpellID spellId, diablo_message m
 	ModifyPlrMag(player, -magicLoss);
 
 	RedrawEverything();
-
 	InitDiabloMsg(message);
 }
 

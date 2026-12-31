@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 #include "control.h"
 #include "controls/plrctrls.h"
@@ -242,13 +242,11 @@ void StartRangeAttack(Player &player, Direction d, WorldTileCoord cx, WorldTileC
 	}
 
 	int8_t skippedAnimationFrames = 0;
-	if (!gbIsHellfire) {
-		if (includesFirstFrame && HasAnyOf(player._pIFlags, ItemSpecialEffect::QuickAttack | ItemSpecialEffect::FastAttack)) {
-			skippedAnimationFrames += 1;
-		}
-		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::FastAttack)) {
-			skippedAnimationFrames += 1;
-		}
+	if (includesFirstFrame && HasAnyOf(player._pIFlags, ItemSpecialEffect::QuickAttack | ItemSpecialEffect::FastAttack)) {
+		skippedAnimationFrames += 1;
+	}
+	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::FastAttack)) {
+		skippedAnimationFrames += 1;
 	}
 
 	auto animationFlags = AnimationDistributionFlags::ProcessAnimationPending;
@@ -1625,6 +1623,10 @@ void Player::RemoveInvItem(int iv, bool calcScrolls)
 				break;
 			}
 		}
+
+		// Removing an item can change the index of other items, don't let further actions use the old one before the next cursor update
+		if (pcursinvitem >= INVITEM_INV_FIRST && pcursinvitem <= INVITEM_INV_LAST)
+			pcursinvitem = -1;
 	}
 
 	// Iterate through invGrid and remove every reference to item
@@ -1661,6 +1663,8 @@ void Player::RemoveSpdBarItem(int iv)
 {
 	if (this == MyPlayer) {
 		NetSendCmdParam1(false, CMD_DELBELTITEMS, iv);
+		if (pcursinvitem == INVITEM_BELT_FIRST + iv)
+			pcursinvitem = -1;
 	}
 
 	SpdList[iv].clear();
@@ -2084,7 +2088,7 @@ void LoadPlrGFX(Player &player, player_graphic graphic)
 		return;
 
 	const HeroClass cls = GetPlayerSpriteClass(player._pClass);
-	const PlayerWeaponGraphic animWeaponId = GetPlayerWeaponGraphic(graphic, static_cast<PlayerWeaponGraphic>(player._pgfxnum & 0xF));
+	PlayerWeaponGraphic animWeaponId = GetPlayerWeaponGraphic(graphic, static_cast<PlayerWeaponGraphic>(player._pgfxnum & 0xF));
 
 	const char *path = PlayersData[static_cast<std::size_t>(cls)].classPath;
 
@@ -2120,8 +2124,8 @@ void LoadPlrGFX(Player &player, player_graphic graphic)
 		szCel = "qm";
 		break;
 	case player_graphic::Death:
-		if (animWeaponId != PlayerWeaponGraphic::Unarmed)
-			return;
+		// Only one Death animation exists, for unarmed characters
+		animWeaponId = PlayerWeaponGraphic::Unarmed;
 		szCel = "dt";
 		break;
 	case player_graphic::Block:

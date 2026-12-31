@@ -1,12 +1,16 @@
 package org.diasurgical.devilutionx;
 
 import android.content.Intent;
+import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Process;
+import android.util.DisplayMetrics;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 
 import org.libsdl.app.SDLActivity;
@@ -50,7 +54,7 @@ public class DevilutionXSDLActivity extends SDLActivity {
 	}
 
 	/**
-	 * When the user exits the game, use System.exit(0)
+	 * When the system destroys the activity, use System.exit(0)
 	 * to clear memory and prevent errors on restart
 	 */
 	protected void onDestroy() {
@@ -65,14 +69,46 @@ public class DevilutionXSDLActivity extends SDLActivity {
 		this.getWindow().getDecorView().getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
 			@Override
 			public void onGlobalLayout() {
+				SurfaceView surface = mSurface;
+				SurfaceHolder holder = surface.getHolder();
+
+				if (!isIMEVisible()) {
+					holder.setSizeFromLayout();
+					return;
+				}
+
 				// Software keyboard may encroach on the app's visible space so
 				// force the drawing surface to fit in the visible display frame
 				Rect visibleSpace = new Rect();
-				getWindow().getDecorView().getWindowVisibleDisplayFrame(visibleSpace);
-
-				SurfaceView surface = mSurface;
-				SurfaceHolder holder = surface.getHolder();
+				getVisibleSpaceAroundIME(visibleSpace);
 				holder.setFixedSize(visibleSpace.width(), visibleSpace.height());
+			}
+
+			private boolean isIMEVisible() {
+				// Window insets are not available before Android 11 so
+				// we must always assume the software keyboard is visible
+				if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+					return true;
+
+				WindowInsets rootInsets = getWindow().getDecorView().getRootWindowInsets();
+				return rootInsets.isVisible(WindowInsets.Type.ime());
+			}
+
+			private void getVisibleSpaceAroundIME(Rect visibleSpace) {
+				if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+					getWindow().getDecorView().getWindowVisibleDisplayFrame(visibleSpace);
+					return;
+				}
+
+				WindowInsets rootInsets = getWindow().getDecorView().getRootWindowInsets();
+				Insets imeInsets = rootInsets.getInsets(WindowInsets.Type.ime());
+				DisplayMetrics realMetrics = new DisplayMetrics();
+				getDisplay().getRealMetrics(realMetrics);
+
+				visibleSpace.top = imeInsets.top;
+				visibleSpace.left = imeInsets.left;
+				visibleSpace.right = realMetrics.widthPixels - imeInsets.right;
+				visibleSpace.bottom = realMetrics.heightPixels - imeInsets.bottom;
 			}
 		});
 	}
@@ -109,6 +145,21 @@ public class DevilutionXSDLActivity extends SDLActivity {
 	public String getLocale()
 	{
 		return Locale.getDefault().toString();
+	}
+
+	/**
+	 * Called by the game using JNI once it has shut down.
+	 *
+	 * The process has to end right away. Android may take seconds to call onDestroy()
+	 * and launching the game before then would reuse this process, running the
+	 * game a second time on top of the state left behind by the first.
+	 *
+	 * Finishing the activity first tells Android that this isn't a crash, so it
+	 * won't try to restore the activity, and removes it from the recent apps.
+	 */
+	public void quit() {
+		finishAndRemoveTask();
+		Process.killProcess(Process.myPid());
 	}
 
 	protected String[] getArguments() {

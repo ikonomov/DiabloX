@@ -2,14 +2,16 @@ name: s390x qemu tests (big-endian)
 
 # The test suite takes ~50m to run so we only trigger it manually
 on:
-  release:
-    types: [published]
-    paths-ignore:
-      - '*.md'
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to build'
+        required: true
+        type: string
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: s390x qemu tests (big-endian)-${{ inputs.tag || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -17,12 +19,13 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
+        ref: ${{ inputs.tag }}
 
     - name: Cache .ccache
-      uses: actions/cache@v3
+      uses: actions/cache@v6
       with:
         path: .ccache
         key: ${{ github.workflow }}-v1-${{ github.sha }}
@@ -33,7 +36,7 @@ jobs:
 
     - name: Run tests
       run: >
-        docker run --rm --interactive --mount type=bind,source=$(pwd),target=/host s390x/alpine sh -c
+        docker run --platform linux/s390x --rm --interactive --mount type=bind,source=$(pwd),target=/host s390x/alpine sh -c
         "
         apk add --update-cache g++ ninja cmake ccache sdl2-dev sdl2_image-dev fmt-dev libpng-dev bzip2-dev gtest-dev wget &&
         cd /host &&

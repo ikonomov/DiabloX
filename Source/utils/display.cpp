@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <string>
 
 #ifdef __vita__
 #include <psp2/power.h>
@@ -31,6 +32,7 @@
 #include "utils/log.hpp"
 #include "utils/sdl_geometry.h"
 #include "utils/sdl_wrap.h"
+#include "utils/stdcompat/string_view.hpp"
 #include "utils/str_cat.hpp"
 
 #ifdef USE_SDL1
@@ -89,9 +91,11 @@ void CalculatePreferredWindowSize(int &width, int &height)
 	}
 
 	if (*sgOptions.Graphics.integerScaling) {
-		int factor = std::min(mode.w / width, mode.h / height);
-		width = mode.w / factor;
-		height = mode.h / factor;
+		// The factor would be 0 if the resolution exceeds the display, use the display's own resolution in that case.
+		const int factor = std::max(std::min(mode.w / width, mode.h / height), 1);
+		// The UI needs at least 640x480, even if the display is smaller than that.
+		width = std::max(mode.w / factor, 640);
+		height = std::max(mode.h / factor, 480);
 		return;
 	}
 
@@ -105,27 +109,32 @@ void CalculatePreferredWindowSize(int &width, int &height)
 	}
 }
 
+/**
+ * @brief Destroys the renderer so that the window surface can be used instead
+ */
 void FreeRenderer()
 {
+	if (renderer == nullptr)
+		return;
+
 #if defined(_WIN32) && !defined(NXDK)
-	bool wasD3D9 = false;
-	if (renderer != nullptr) {
-		SDL_RendererInfo previousRendererInfo;
-		SDL_GetRendererInfo(renderer, &previousRendererInfo);
-		wasD3D9 = (string_view(previousRendererInfo.name) == "direct3d");
-	}
+	SDL_RendererInfo rendererInfo {};
+	SDL_GetRendererInfo(renderer, &rendererInfo);
+	const bool wasDirect3D = rendererInfo.name != nullptr && string_view(rendererInfo.name).substr(0, 8) == "direct3d";
 #endif
 
-	if (renderer != nullptr) {
-		SDL_DestroyRenderer(renderer);
-		renderer = nullptr;
-	}
+	texture.reset();
+	RendererTextureSurface = nullptr;
+	SDL_DestroyRenderer(renderer);
+	renderer = nullptr;
 
-#if defined(_WIN32) && !defined(NXDK) && !defined(USE_SDL1)
-	// On Windows 11 the directx9 VSYNC timer doesn't get recreated properly, see https://github.com/libsdl-org/SDL/issues/5099
-	if (wasD3D9 && *sgOptions.Graphics.upscale && *sgOptions.Graphics.frameRateControl != FrameRateControl::VerticalSync) {
-		std::string title = SDL_GetWindowTitle(ghMainWnd);
-		Uint32 flags = SDL_GetWindowFlags(ghMainWnd);
+#if defined(_WIN32) && !defined(NXDK)
+	// The direct3d11 driver "poisons" the window so it can't be used by anything else afterwards.
+	// On Windows 11 the directx9 VSYNC timer doesn't get recreated properly if the window gets a new renderer later,
+	// see https://github.com/libsdl-org/SDL/issues/5099
+	if (wasDirect3D) {
+		const std::string title = SDL_GetWindowTitle(ghMainWnd);
+		const Uint32 flags = SDL_GetWindowFlags(ghMainWnd);
 		Rectangle dimensions;
 
 		SDL_GetWindowPosition(ghMainWnd, &dimensions.position.x, &dimensions.position.y);
@@ -139,6 +148,9 @@ void FreeRenderer()
 		    dimensions.size.width,
 		    dimensions.size.height,
 		    flags);
+		if (ghMainWnd == nullptr)
+			ErrSdl();
+		SDL_SetWindowGrab(ghMainWnd, *sgOptions.Gameplay.grabInput ? SDL_TRUE : SDL_FALSE);
 	}
 #endif
 }
@@ -410,22 +422,22 @@ void ReinitializeRenderer()
 	Size windowSize = { current.current_w, current.current_h };
 	AdjustToScreenGeometry(windowSize);
 #else
-	if (texture)
-		texture.reset();
-
-	FreeRenderer();
-
 	if (*sgOptions.Graphics.upscale) {
-		Uint32 rendererFlags = 0;
-
-		if (*sgOptions.Graphics.frameRateControl == FrameRateControl::VerticalSync) {
-			rendererFlags |= SDL_RENDERER_PRESENTVSYNC;
-		}
-
-		renderer = SDL_CreateRenderer(ghMainWnd, -1, rendererFlags);
+		// We don't recreate the renderer, because this can result in a freezing (not refreshing) rendering
 		if (renderer == nullptr) {
-			ErrSdl();
+#if SDL_VERSION_ATLEAST(2, 28, 0)
+			// A renderer can't be created while the window still has a surface from when upscaling was disabled
+			SDL_DestroyWindowSurface(ghMainWnd);
+#endif
+			renderer = SDL_CreateRenderer(ghMainWnd, -1, 0);
+			if (renderer == nullptr) {
+				ErrSdl();
+			}
 		}
+
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+		SDL_RenderSetVSync(renderer, *sgOptions.Graphics.frameRateControl == FrameRateControl::VerticalSync ? 1 : 0);
+#endif
 
 		ReinitializeTexture();
 
@@ -442,6 +454,8 @@ void ReinitializeRenderer()
 			ErrSdl();
 		RendererTextureSurface = SDLWrap::CreateRGBSurfaceWithFormat(0, gnScreenWidth, gnScreenHeight, SDL_BITSPERPIXEL(format), format);
 	} else {
+		FreeRenderer();
+
 		Size windowSize = {};
 		SDL_GetWindowSize(ghMainWnd, &windowSize.width, &windowSize.height);
 		AdjustToScreenGeometry(windowSize);

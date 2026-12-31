@@ -13,7 +13,6 @@
 #include <climits>
 #include <cstdint>
 
-#include <fmt/core.h>
 #include <fmt/format.h>
 
 #include "DiabloUI/ui_flags.hpp"
@@ -359,6 +358,9 @@ bool IsPrefixValidForItemType(int i, AffixItemType flgs, bool hellfireItem)
 {
 	AffixItemType itemTypes = ItemPrefixes[i].PLIType;
 
+	if (gbIsSpawn && i >= 81 && i <= 82)
+		return false; // Flaming and Lightning are not in the shareware version
+
 	if (!hellfireItem) {
 		if (i > 82)
 			return false;
@@ -373,6 +375,9 @@ bool IsPrefixValidForItemType(int i, AffixItemType flgs, bool hellfireItem)
 bool IsSuffixValidForItemType(int i, AffixItemType flgs, bool hellfireItem)
 {
 	AffixItemType itemTypes = ItemSuffixes[i].PLIType;
+
+	if (gbIsSpawn && ((i >= 71 && i <= 73) || (i >= 76 && i <= 94)))
+		return false; // shock-thunder and thorns-blocking are not in the shareware version
 
 	if (!hellfireItem) {
 		if (i > 94)
@@ -1490,6 +1495,8 @@ _unique_items CheckUnique(Item &item, int lvl, int uper, bool recreate)
 	for (int j = 0; UniqueItems[j].UIItemId != UITYPE_INVALID; j++) {
 		if (!IsUniqueAvailable(j))
 			break;
+		if (gbIsSpawn && j > 11 && j != 15)
+			continue; // The shareware version only has the first 12 uniques and The Blackoak Bow
 		if (UniqueItems[j].UIItemId == AllItemsList[item.IDidx].iItemId
 		    && lvl >= UniqueItems[j].UIMinLvl
 		    && (recreate || !UniqueItemFlags[j] || gbIsMultiplayer)) {
@@ -2950,8 +2957,23 @@ void CalcPlrItemVals(Player &player, bool loadgfx)
 		player.getAnimationFramesAndTicksPerFrame(graphic, numberOfFrames, ticksPerFrame);
 		LoadPlrGFX(player, graphic);
 		OptionalClxSpriteList sprites;
-		if (!HeadlessMode)
-			sprites = player.AnimationData[static_cast<size_t>(graphic)].spritesForDirection(player._pdir);
+		if (!HeadlessMode) {
+			auto &animData = player.AnimationData[static_cast<size_t>(graphic)];
+			if (animData.sprites.has_value()) {
+				sprites = animData.spritesForDirection(player._pdir);
+			} else {
+				// In multiplayer games, a remote player can unequip their shield while that player is blocking an attack on the host.
+				// This results in a nonexistent animation state on the host where the remote player must block with no shield equipped.
+				// ie, (graphic == player_graphic::Block && !player._pBlockFlag) requests warrior animation "whnbl"
+				// Attempting to load the nonexistent animation crashes the host.
+				// This could also happen when unequipping a weapon during an attack, etc.
+				// To avoid the crash, we can set the remote player into a standing animation before updating the items on their sprite.
+				graphic = player_graphic::Stand;
+				NewPlrAnim(player, graphic, player._pdir);
+				player.getAnimationFramesAndTicksPerFrame(graphic, numberOfFrames, ticksPerFrame);
+				sprites = player.AnimationData[static_cast<size_t>(graphic)].spritesForDirection(player._pdir);
+			}
+		}
 		player.AnimInfo.changeAnimationData(sprites, numberOfFrames, ticksPerFrame);
 	} else {
 		player._pgfxnum = gfxNum;

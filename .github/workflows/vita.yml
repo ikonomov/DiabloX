@@ -5,6 +5,7 @@ on:  # yamllint disable-line rule:truthy
   push:
     branches:
       - master
+      - '1.5'
     paths-ignore:
       - '*.md'
       - 'docs/**'
@@ -13,30 +14,31 @@ on:  # yamllint disable-line rule:truthy
     paths-ignore:
       - '*.md'
       - 'docs/**'
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to build'
+        required: true
+        type: string
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: Sony PlayStation Vita-${{ inputs.tag || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: vitasdk/vitasdk:latest
+    container: vitasdk/vitasdk@sha256:2e92c60b69cb06d3f20814f6c882e943d8efd80fc96e643e043803bc702fc4ac
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag }}
 
       - name: Install dependencies
-        run: |
-          apk add \
-            gettext \
-            git \
-            samurai
+        run: apt-get update && apt-get install -y gettext
 
       - name: Configure CMake
         run: |
@@ -48,20 +50,12 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE=${VITASDK}/share/vita.toolchain.cmake
 
       - name: Build DevilutionX
-        run: cmake --build build
+        run: cmake --build build && mv build/devilutionx.vpk build/devilutionx-vita.vpk
 
       - name: Upload Package
         if: ${{ !env.ACT }}
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
-          name: devilutionx.vpk
-          path: ./build/devilutionx.vpk
-
-      - name: Update Release
-        if: ${{ github.event_name == 'release' && !env.ACT }}
-        uses: svenstaro/upload-release-action@v2
-        with:
-          asset_name: devilutionx-vita.vpk
-          file: ./build/devilutionx.vpk
-          overwrite: true
+          name: devilutionx-vita.vpk
+          path: ./build/devilutionx-vita.vpk
 ...
